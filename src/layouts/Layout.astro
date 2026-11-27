@@ -1,7 +1,8 @@
 ---
 import '../styles/global.css';
-import ProductArt from '../components/ProductArt.astro';
-import { categories, products, variantStyle } from '../data/products';
+import { Image } from 'astro:assets';
+import { categories, products } from '../data/products';
+import { productImage } from '../data/images';
 import { author, site } from '../data/site';
 
 interface Props {
@@ -94,6 +95,7 @@ const navLinks = [
                   <span>Design &amp; development</span>
                   <a href={author.url} class="footer_link" target="_blank" rel="noopener">{author.name} ↗</a>
                   <span class="footer_muted">{author.stack}</span>
+                  <a href="https://unsplash.com" class="footer_link footer_muted" target="_blank" rel="noopener">Photos: Unsplash ↗</a>
                 </div>
               </div>
               <div class="footer_bottom text-size-small footer_muted">
@@ -136,10 +138,10 @@ const navLinks = [
       </div>
     </dialog>
 
-    <!-- Product art used by the cart drawer and checkout summary -->
+    <!-- Thumbnails used by the cart drawer and checkout summary (cloned by cart-ui.ts) -->
     {products.map((p) => (
-      <template id={`art-${p.slug}`}>
-        <ProductArt shape={p.shape} />
+      <template id={`thumb-${p.slug}`}>
+        <Image src={productImage(p.slug)} alt="" widths={[200]} sizes="96px" loading="lazy" style={`object-position: ${p.focus ?? '50% 50%'}`} />
       </template>
     ))}
 

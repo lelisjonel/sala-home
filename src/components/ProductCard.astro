@@ -1,13 +1,15 @@
 ---
-import ProductArt from './ProductArt.astro';
-import { categories, formatPrice, variantStyle, type Product } from '../data/products';
+import { Image } from 'astro:assets';
+import { categories, formatPrice, type Product } from '../data/products';
+import { productImage } from '../data/images';
 
 interface Props {
   product: Product;
   delay?: number;
+  eager?: boolean;
 }
 
-const { product: p, delay = 0 } = Astro.props;
+const { product: p, delay = 0, eager = false } = Astro.props;
 const first = p.variants[0];
 const category = categories.find((c) => c.id === p.category)?.name;
 ---
@@ -22,11 +24,17 @@ const category = categories.find((c) => c.id === p.category)?.name;
   style={`--reveal-delay: ${delay}s`}
 >
   <a href={`/products/${p.slug}`} class="product-card_link">
-    <div class="product-card_media" style={`${variantStyle(first)} background-color: ${p.bg};`}>
+    <div class="product-card_media">
       {p.badge && <span class="product-card_badge text-size-tiny">{p.badge}</span>}
-      <div class="product-card_art" style={`view-transition-name: art-${p.slug}`}>
-        <ProductArt shape={p.shape} />
-      </div>
+      <Image
+        src={productImage(p.slug)}
+        alt={`${p.name} in ${first.name}`}
+        widths={[400, 640, 900]}
+        sizes="(max-width: 991px) 50vw, 25vw"
+        class="product-card_img"
+        style={`object-position: ${p.focus ?? '50% 50%'}; view-transition-name: img-${p.slug}`}
+        loading={eager ? 'eager' : 'lazy'}
+      />
     </div>
     <div class="product-card_info">
       <div>
@@ -37,7 +45,7 @@ const category = categories.find((c) => c.id === p.category)?.name;
     </div>
   </a>
   <ul class="product-card_swatches" aria-label="Colours">
-    {p.variants.map((v) => <li style={`background-color: ${v.main}`} title={v.name}><span class="visually-hidden">{v.name}</span></li>)}
+    {p.variants.map((v) => <li style={`background-color: ${v.swatch}`} title={v.name}><span class="visually-hidden">{v.name}</span></li>)}
   </ul>
   <button class="product-card_add" type="button" data-quick-add data-slug={p.slug} data-variant={first.id}>
     Quick add<span class="visually-hidden">: {p.name}, {first.name}</span> +
@@ -60,21 +68,22 @@ const category = categories.find((c) => c.id === p.category)?.name;
   .product-card_media {
     position: relative;
     aspect-ratio: 4 / 5;
-    display: grid;
-    place-items: center;
-    padding: 12%;
     border-radius: var(--radius);
     overflow: hidden;
+    background-color: var(--color-surface);
   }
-  .product-card_art {
+  .product-card_img {
     width: 100%;
-    transition: transform 0.8s var(--ease-out);
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1s var(--ease-out);
   }
-  .product-card_link:hover .product-card_art {
-    transform: scale(1.05) translateY(-2%);
+  .product-card_link:hover .product-card_img {
+    transform: scale(1.04);
   }
   .product-card_badge {
     position: absolute;
+    z-index: 1;
     top: 1rem;
     left: 1rem;
     padding: 0.3rem 0.65rem;
@@ -107,6 +116,7 @@ const category = categories.find((c) => c.id === p.category)?.name;
   }
   .product-card_add {
     position: absolute;
+    z-index: 1;
     top: 1rem;
     right: 1rem;
     padding: 0.45rem 0.85rem;
@@ -128,7 +138,6 @@ const category = categories.find((c) => c.id === p.category)?.name;
   .product-card_add:hover {
     background-color: var(--color-clay);
   }
-  /* Touch screens: always show quick add */
   @media (hover: none) {
     .product-card_add {
       opacity: 1;

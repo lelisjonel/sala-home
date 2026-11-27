@@ -1,15 +1,17 @@
 ---
-import ProductArt from './ProductArt.astro';
-import { formatPrice, getProduct, variantStyle } from '../data/products';
+import { Image } from 'astro:assets';
+import { formatPrice, getProduct } from '../data/products';
+import { productImage, roomImage } from '../data/images';
 
-// Items placed in the room, in % of the scene (left / bottom / width), back to front
-const items = [
-  { slug: 'banig-rug', left: 16, bottom: 2, width: 68, spot: { x: 70, y: 88 } },
-  { slug: 'bahay-sofa', left: 24, bottom: 10, width: 44, spot: { x: 40, y: 58 } },
-  { slug: 'gabi-side-table', left: 7, bottom: 10, width: 17, spot: { x: 15, y: 64 } },
-  { slug: 'tala-floor-lamp', left: 66, bottom: 10, width: 20, spot: { x: 76, y: 30 } },
-  { slug: 'palayok-vase', left: 86, bottom: 10, width: 9, spot: { x: 90, y: 74 } },
-].map((item) => ({ ...item, product: getProduct(item.slug)! }));
+// Hotspots in % of the room photo (rooms/living.jpg)
+const spots = [
+  { slug: 'bahay-sofa', x: 66, y: 60 },
+  { slug: 'alon-lounge-chair', x: 21, y: 70 },
+  { slug: 'kahon-shelf', x: 12, y: 64 },
+  { slug: 'palayok-vase', x: 34, y: 56 },
+  { slug: 'gabi-side-table', x: 34, y: 72 },
+  { slug: 'banig-rug', x: 80, y: 92 },
+].map((s) => ({ ...s, product: getProduct(s.slug)! }));
 ---
 
 <section class="section_look">
@@ -27,45 +29,45 @@ const items = [
         <div class="spacer-large"></div>
 
         <div class="look_scene" data-reveal>
-          <div class="look_floor" aria-hidden="true"></div>
-          {items.map((item) => (
-            <div
-              class="look_item"
-              aria-hidden="true"
-              style={`left: ${item.left}%; bottom: ${item.bottom}%; width: ${item.width}%; ${variantStyle(item.product.variants[0])}`}
-            >
-              <ProductArt shape={item.product.shape} />
-            </div>
-          ))}
-
-          {items.map((item, i) => (
-            <div class="look_spot" style={`left: ${item.spot.x}%; top: ${item.spot.y}%`}>
+          <Image
+            src={roomImage('living')}
+            alt="A calm living room with a large linen sofa, a rattan armchair, a round coffee table and a woven pouf"
+            widths={[800, 1400, 2000]}
+            sizes="(max-width: 1440px) 100vw, 1408px"
+            class="look_img"
+          />
+          {spots.map((s, i) => (
+            <div class="look_spot" style={`left: ${s.x}%; top: ${s.y}%`}>
               <button
                 class="look_dot"
                 type="button"
                 aria-expanded="false"
                 aria-controls={`look-card-${i}`}
-                aria-label={`Show ${item.product.name}`}
+                aria-label={`Show ${s.product.name}`}
               ></button>
-              <div class:list={['look_card', { 'is-left': item.spot.x > 60 }]} id={`look-card-${i}`} hidden>
-                <p class="look_card-name">{item.product.name}</p>
-                <p class="text-size-small text-color-muted">{formatPrice(item.product.price)}</p>
-                <div class="look_card-actions">
-                  <a href={`/products/${item.slug}`} class="text-link text-size-small">View</a>
-                  <button
-                    class="look_card-add text-size-small"
-                    type="button"
-                    data-quick-add
-                    data-slug={item.slug}
-                    data-variant={item.product.variants[0].id}
-                  >
-                    Add to cart
-                  </button>
+              <div class:list={['look_card', { 'is-left': s.x > 55, 'is-up': s.y > 80 }]} id={`look-card-${i}`} hidden>
+                <Image src={productImage(s.slug)} alt="" widths={[160]} sizes="80px" class="look_card-img" />
+                <div class="look_card-text">
+                  <p class="look_card-name">{s.product.name}</p>
+                  <p class="text-size-small text-color-muted">{formatPrice(s.product.price)}</p>
+                  <div class="look_card-actions">
+                    <a href={`/products/${s.slug}`} class="text-link text-size-small">View</a>
+                    <button
+                      class="look_card-add text-size-small"
+                      type="button"
+                      data-quick-add
+                      data-slug={s.slug}
+                      data-variant={s.product.variants[0].id}
+                    >
+                      Add
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           ))}
         </div>
+        <p class="text-size-tiny text-color-muted look_note">Room styled with similar pieces.</p>
       </div>
     </div>
   </div>
@@ -106,24 +108,23 @@ const items = [
   }
   .look_scene {
     position: relative;
-    aspect-ratio: 16 / 8;
     border-radius: var(--radius);
-    background-color: #e4dacb;
   }
-  .look_floor {
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 30%;
-    border-radius: 0 0 var(--radius) var(--radius);
-    background-color: #d9ccb9;
+  .look_img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
   }
-  .look_item {
-    position: absolute;
+  .look_note {
+    margin-top: 0.75rem;
   }
+  /* Centred with margins, not transforms, so the mobile card can be position: fixed */
   .look_spot {
     position: absolute;
     z-index: 2;
-    transform: translate(-50%, -50%);
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.875rem 0 0 -0.875rem;
   }
   .look_dot {
     position: relative;
@@ -133,7 +134,7 @@ const items = [
     border: 0;
     border-radius: 50%;
     background-color: var(--color-white);
-    box-shadow: 0 4px 14px rgb(29 27 24 / 0.18);
+    box-shadow: 0 4px 14px rgb(29 27 24 / 0.25);
     cursor: pointer;
   }
   .look_dot::before {
@@ -164,11 +165,13 @@ const items = [
     position: absolute;
     top: 50%;
     left: calc(100% + 0.75rem);
-    width: 13rem;
-    padding: 1rem;
+    display: flex;
+    gap: 0.85rem;
+    width: 17rem;
+    padding: 0.6rem;
     border-radius: var(--radius-small);
     background-color: var(--color-white);
-    box-shadow: 0 12px 32px rgb(29 27 24 / 0.14);
+    box-shadow: 0 12px 32px rgb(29 27 24 / 0.18);
     transform: translateY(-50%);
     animation: card-in 0.35s var(--ease-out);
   }
@@ -176,23 +179,43 @@ const items = [
     left: auto;
     right: calc(100% + 0.75rem);
   }
+  .look_card.is-up {
+    top: auto;
+    bottom: 0;
+    transform: none;
+  }
   .look_card[hidden] {
     display: none;
   }
   @keyframes card-in {
-    from { opacity: 0; transform: translateY(-40%); }
+    from { opacity: 0; }
+  }
+  .look_card-img {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 0.35rem;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .look_card-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
   }
   .look_card-name {
     font-weight: 500;
+    line-height: 1.25;
   }
   .look_card-actions {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 0.75rem;
+    margin-top: 0.4rem;
   }
   .look_card-add {
-    padding: 0.4rem 0.8rem;
+    padding: 0.3rem 0.8rem;
     border: 0;
     border-radius: 999px;
     background-color: var(--color-ink);
@@ -204,11 +227,34 @@ const items = [
   }
 
   @media (max-width: 767px) {
-    .look_scene {
-      aspect-ratio: 1;
+    .look_dot {
+      width: 1.375rem;
+      height: 1.375rem;
     }
-    .look_card {
-      width: 11rem;
+    .look_dot::before {
+      inset: 0.4rem;
+    }
+    .look_spot {
+      width: 1.375rem;
+      height: 1.375rem;
+      margin: -0.6875rem 0 0 -0.6875rem;
+    }
+    /* Bottom sheet on phones */
+    .look_card,
+    .look_card.is-left,
+    .look_card.is-up {
+      position: fixed;
+      z-index: 30;
+      top: auto;
+      left: var(--padding-global);
+      right: var(--padding-global);
+      bottom: 1rem;
+      width: auto;
+      transform: none;
+    }
+    .look_card-img {
+      width: 3.75rem;
+      height: 3.75rem;
     }
   }
 </style>

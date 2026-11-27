@@ -1,9 +1,10 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import Layout from '../../layouts/Layout.astro';
-import ProductArt from '../../components/ProductArt.astro';
+import { Image } from 'astro:assets';
 import ProductCard from '../../components/ProductCard.astro';
-import { categories, FREE_SHIPPING_AT, formatPrice, products, variantStyle, type Product } from '../../data/products';
+import { categories, FREE_SHIPPING_AT, formatPrice, products, type Product } from '../../data/products';
+import { productImage } from '../../data/images';
 
 export const getStaticPaths = (() => products.map((product) => ({ params: { slug: product.slug }, props: { product } }))) satisfies GetStaticPaths;
 
@@ -42,12 +43,22 @@ const details = [
         </nav>
 
         <div class="product_component">
-          <div class="product_media" style={`${variantStyle(first)} background-color: ${p.bg};`} data-product-media>
+          <figure class="product_media">
             {p.badge && <span class="product_badge text-size-small">{p.badge}</span>}
-            <div class="product_art" style={`view-transition-name: art-${p.slug}`}>
-              <ProductArt shape={p.shape} />
-            </div>
-          </div>
+            <Image
+              src={productImage(p.slug)}
+              alt={`${p.name} in ${first.name}`}
+              widths={[600, 1000, 1400]}
+              sizes="(max-width: 991px) 100vw, 55vw"
+              class="product_img"
+              style={`object-position: ${p.focus ?? '50% 50%'}; view-transition-name: img-${p.slug}`}
+              loading="eager"
+              fetchpriority="high"
+            />
+            <figcaption class="product_caption text-size-small" data-shown-caption hidden>
+              Photo shows {first.name}. Your <span data-shown-variant></span> piece is made to order in the same shape.
+            </figcaption>
+          </figure>
 
           <form class="product_info" data-product-form data-slug={p.slug}>
             <div class="product_title">
@@ -69,10 +80,9 @@ const details = [
                       value={v.id}
                       checked={i === 0}
                       data-name={v.name}
-                      data-style={variantStyle(v)}
                       class="visually-hidden"
                     />
-                    <span class="product_swatch-dot" style={`background-color: ${v.main}`}></span>
+                    <span class="product_swatch-dot" style={`background-color: ${v.swatch}`}></span>
                     <span class="visually-hidden">{v.name}</span>
                   </label>
                 ))}
@@ -137,17 +147,19 @@ const details = [
 
   const form = document.querySelector<HTMLFormElement>('[data-product-form]')!;
   const product = getProduct(form.dataset.slug!)!;
-  const media = document.querySelector<HTMLElement>('[data-product-media]')!;
+  const caption = document.querySelector<HTMLElement>('[data-shown-caption]')!;
+  const shownVariant = caption.querySelector('[data-shown-variant]')!;
   const variantName = form.querySelector('[data-variant-name]')!;
   const qtyOut = form.querySelector('[data-qty-value]')!;
   const addPrice = form.querySelector('[data-add-price]')!;
   let qty = 1;
 
-  // Picking a colour just swaps the CSS variables on the illustration (fills animate in CSS)
-  form.querySelectorAll<HTMLInputElement>('input[name="variant"]').forEach((input) =>
+  // The photo shows the first colour; for the others, say so instead of faking a recolour
+  form.querySelectorAll<HTMLInputElement>('input[name="variant"]').forEach((input, i) =>
     input.addEventListener('change', () => {
-      media.style.cssText = `${input.dataset.style} background-color: ${product.bg};`;
       variantName.textContent = input.dataset.name!;
+      shownVariant.textContent = input.dataset.name!;
+      caption.hidden = i === 0;
     })
   );
 
@@ -189,18 +201,33 @@ const details = [
   .product_media {
     position: sticky;
     top: calc(var(--nav-height) + 1.5rem);
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-    padding: 12%;
+    margin: 0;
+    aspect-ratio: 4 / 5;
     border-radius: var(--radius);
-    transition: background-color 0.5s;
+    overflow: hidden;
+    background-color: var(--color-surface);
   }
-  .product_art {
+  .product_img {
     width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .product_caption {
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--radius-small);
+    background-color: rgb(255 253 249 / 0.92);
+    backdrop-filter: blur(8px);
+  }
+  .product_caption[hidden] {
+    display: none;
   }
   .product_badge {
     position: absolute;
+    z-index: 1;
     top: 1.25rem;
     left: 1.25rem;
     padding: 0.35rem 0.8rem;

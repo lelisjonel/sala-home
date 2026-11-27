@@ -1,22 +1,8 @@
-export type Shape =
-  | 'lounge-chair'
-  | 'sofa'
-  | 'floor-lamp'
-  | 'pendant'
-  | 'dining-table'
-  | 'dining-chair'
-  | 'rug'
-  | 'side-table'
-  | 'bench'
-  | 'vase'
-  | 'shelf'
-  | 'bed';
-
 export type Category = 'living' | 'dining' | 'bedroom' | 'lighting' | 'decor';
-export type Material = 'oak' | 'walnut' | 'linen' | 'wool' | 'metal' | 'paper' | 'ceramic';
+export type Material = 'oak' | 'walnut' | 'linen' | 'velvet' | 'wool' | 'metal' | 'ceramic';
 
-/** main = body / upholstery, wood = frame, accent = small details */
-export type Variant = { id: string; name: string; main: string; wood: string; accent: string };
+/** The first variant is the one in the product photo. */
+export type Variant = { id: string; name: string; swatch: string };
 
 export type Product = {
   slug: string;
@@ -24,10 +10,10 @@ export type Product = {
   category: Category;
   material: Material;
   price: number;
-  shape: Shape;
-  bg: string;
   badge?: 'New' | 'Bestseller' | 'Low stock';
   featured?: boolean;
+  /** CSS object-position for the product photo in square-ish crops */
+  focus?: string;
   summary: string;
   description: string;
   dimensions: string;
@@ -47,56 +33,50 @@ export const materials: { id: Material; name: string }[] = [
   { id: 'oak', name: 'Oak' },
   { id: 'walnut', name: 'Walnut' },
   { id: 'linen', name: 'Linen' },
+  { id: 'velvet', name: 'Velvet' },
   { id: 'wool', name: 'Wool' },
   { id: 'metal', name: 'Metal' },
-  { id: 'paper', name: 'Paper' },
   { id: 'ceramic', name: 'Ceramic' },
 ];
-
-const OAK = '#c49a6c';
-const WALNUT = '#6b4a33';
 
 export const products: Product[] = [
   {
     slug: 'alon-lounge-chair',
     name: 'Alon Lounge Chair',
     category: 'living',
-    material: 'oak',
+    material: 'wool',
     price: 24900,
-    shape: 'lounge-chair',
-    bg: '#ebe4d8',
     badge: 'Bestseller',
     featured: true,
-    summary: 'A low, deep seat with a gently tilted back.',
+    focus: '50% 60%',
+    summary: 'A compact lounge chair with a deep, wrapped seat.',
     description:
-      'Named after the Tagalog word for wave, Alon leans back just enough to make an afternoon disappear. A solid oak frame carries a thick, removable bouclé cushion.',
-    dimensions: 'W 78 × D 82 × H 74 cm · Seat height 38 cm',
-    materials: 'Solid oak frame, oil finish. Wool-blend bouclé cover, removable for dry cleaning.',
+      'Named after the Tagalog word for wave, Alon curves around you just enough to make an afternoon disappear. Slim black legs keep it light in a small room.',
+    dimensions: 'W 72 × D 76 × H 82 cm · Seat height 42 cm',
+    materials: 'Hardwood frame, powder-coated steel legs. Wool-blend cover, removable for dry cleaning.',
     variants: [
-      { id: 'oat', name: 'Oat', main: '#d9cbb4', wood: OAK, accent: '#b9a88c' },
-      { id: 'clay', name: 'Clay', main: '#b9714f', wood: OAK, accent: '#93563a' },
-      { id: 'moss', name: 'Moss', main: '#7c8466', wood: OAK, accent: '#5f664d' },
+      { id: 'mustard', name: 'Mustard', swatch: '#e1a92b' },
+      { id: 'oat', name: 'Oat', swatch: '#d9cbb4' },
+      { id: 'moss', name: 'Moss', swatch: '#7c8466' },
     ],
   },
   {
     slug: 'bahay-sofa',
     name: 'Bahay Sofa',
     category: 'living',
-    material: 'linen',
+    material: 'velvet',
     price: 68000,
-    shape: 'sofa',
-    bg: '#e7e1d6',
     badge: 'New',
     featured: true,
-    summary: 'A three-seater with feather-wrapped cushions.',
+    summary: 'A three-seater in deep cotton velvet.',
     description:
-      'Bahay is the sofa the whole house ends up on. Deep seats, soft arms and washed linen that only gets better with use.',
-    dimensions: 'W 220 × D 95 × H 78 cm · Seat height 42 cm',
-    materials: 'Kiln-dried hardwood frame, walnut legs. Washed linen cover, feather-wrapped foam cushions.',
+      'Bahay is the sofa the whole house ends up on. Clean lines, bolster cushions and a velvet that catches the afternoon light.',
+    dimensions: 'W 220 × D 92 × H 80 cm · Seat height 44 cm',
+    materials: 'Kiln-dried hardwood frame, solid oak legs. Cotton velvet cover, high-resilience foam cushions.',
     variants: [
-      { id: 'sand', name: 'Sand', main: '#e0d2bc', wood: WALNUT, accent: '#c9b89d' },
-      { id: 'olive', name: 'Olive', main: '#6f7350', wood: WALNUT, accent: '#575a3e' },
-      { id: 'rust', name: 'Rust', main: '#a4512f', wood: WALNUT, accent: '#843f23' },
+      { id: 'forest', name: 'Forest', swatch: '#244b40' },
+      { id: 'sand', name: 'Sand', swatch: '#e0d2bc' },
+      { id: 'rust', name: 'Rust', swatch: '#a4512f' },
     ],
   },
   {
@@ -105,35 +85,33 @@ export const products: Product[] = [
     category: 'lighting',
     material: 'metal',
     price: 9800,
-    shape: 'floor-lamp',
-    bg: '#eee8de',
     featured: true,
-    summary: 'A slim arc of metal under a linen shade.',
+    focus: '50% 20%',
+    summary: 'A slim reading lamp with an angled shade.',
     description:
-      'Tala means star. Set it beside a reading chair and it throws a soft pool of light exactly where you need it.',
-    dimensions: 'Ø 40 × H 160 cm · 2.5 m fabric cord',
-    materials: 'Powder-coated steel, linen shade. E27 bulb, max 40 W (not included).',
+      'Tala means star. Tilt the shade over a reading chair and it throws a focused pool of light exactly where you need it.',
+    dimensions: 'Ø 30 × H 152 cm · 2.5 m fabric cord',
+    materials: 'Powder-coated steel. E27 bulb, max 40 W (not included).',
     variants: [
-      { id: 'brass', name: 'Brass', main: '#efe7da', wood: '#b8925a', accent: '#b8925a' },
-      { id: 'black', name: 'Black', main: '#e6dfd3', wood: '#2a2826', accent: '#2a2826' },
+      { id: 'slate', name: 'Slate', swatch: '#5d6164' },
+      { id: 'black', name: 'Black', swatch: '#2a2826' },
     ],
   },
   {
     slug: 'ulap-pendant',
     name: 'Ulap Pendant',
     category: 'lighting',
-    material: 'paper',
+    material: 'metal',
     price: 6500,
-    shape: 'pendant',
-    bg: '#ece6dc',
-    summary: 'A paper lantern that glows like a cloud.',
+    focus: '8% 50%',
+    summary: 'A simple dome pendant with a soft downlight.',
     description:
-      'Ulap, cloud, is a hand-pleated paper pendant on an oak cap. It softens even the harshest bulb.',
-    dimensions: 'Ø 50 × H 46 cm · 2 m adjustable cord',
-    materials: 'Rice paper on a bamboo frame, oak cap. E27 bulb, max 25 W.',
+      'Ulap, cloud. A matte dome that hangs low over a table or kitchen counter and keeps the glare out of your eyes.',
+    dimensions: 'Ø 38 × H 26 cm · 2 m adjustable cord',
+    materials: 'Spun aluminium, matte powder coat. E27 bulb, max 40 W.',
     variants: [
-      { id: 'ivory', name: 'Ivory', main: '#f3ede2', wood: OAK, accent: '#ddd3c3' },
-      { id: 'sand', name: 'Sand', main: '#e2d3bb', wood: OAK, accent: '#c8b697' },
+      { id: 'white', name: 'White', swatch: '#efede8' },
+      { id: 'black', name: 'Black', swatch: '#2a2826' },
     ],
   },
   {
@@ -141,37 +119,34 @@ export const products: Product[] = [
     name: 'Hapag Dining Table',
     category: 'dining',
     material: 'oak',
-    price: 42000,
-    shape: 'dining-table',
-    bg: '#e9e3d9',
+    price: 32000,
     badge: 'Bestseller',
     featured: true,
-    summary: 'Seats six, made for long dinners.',
+    focus: '50% 70%',
+    summary: 'A compact table for four, rounded at the ends.',
     description:
-      'Hapag is the old word for the dinner table. Tapered legs and a thick solid top that wears in, not out.',
-    dimensions: 'W 200 × D 95 × H 75 cm · Seats 6',
+      'Hapag is the old word for the dinner table. A soft oval top and splayed legs that fit a small dining nook without feeling cramped.',
+    dimensions: 'W 140 × D 80 × H 75 cm · Seats 4',
     materials: 'Solid oak or walnut, hard-wax oil finish. Ships flat, legs bolt on.',
     variants: [
-      { id: 'oak', name: 'Oak', main: OAK, wood: '#a87f55', accent: '#a87f55' },
-      { id: 'walnut', name: 'Walnut', main: WALNUT, wood: '#553a27', accent: '#553a27' },
+      { id: 'oak', name: 'Oak', swatch: '#c49a6c' },
+      { id: 'walnut', name: 'Walnut', swatch: '#6b4a33' },
     ],
   },
   {
     slug: 'silya-dining-chair',
     name: 'Silya Dining Chair',
     category: 'dining',
-    material: 'oak',
+    material: 'linen',
     price: 8900,
-    shape: 'dining-chair',
-    bg: '#ede7dd',
-    summary: 'A light chair with a woven seat.',
+    summary: 'An upholstered chair on solid oak legs.',
     description:
-      'Silya pairs a slim frame with a hand-woven seat, light enough to pull out with one hand.',
-    dimensions: 'W 46 × D 50 × H 80 cm · Seat height 45 cm',
-    materials: 'Solid oak or walnut frame. Woven paper-cord seat.',
+      'Silya pairs a curved, padded back with a slim oak base. Comfortable enough for dinners that turn into long conversations.',
+    dimensions: 'W 50 × D 56 × H 90 cm · Seat height 46 cm',
+    materials: 'Solid oak legs, foam seat. Linen-blend cover.',
     variants: [
-      { id: 'oak', name: 'Oak / Natural', main: '#d8c6a5', wood: OAK, accent: '#bda983' },
-      { id: 'walnut', name: 'Walnut / Charcoal', main: '#4a4743', wood: WALNUT, accent: '#36332f' },
+      { id: 'stone', name: 'Stone', swatch: '#9b9a96' },
+      { id: 'oat', name: 'Oat', swatch: '#d8c6a5' },
     ],
   },
   {
@@ -180,17 +155,15 @@ export const products: Product[] = [
     category: 'living',
     material: 'wool',
     price: 12500,
-    shape: 'rug',
-    bg: '#e8e2d7',
     badge: 'Low stock',
-    summary: 'Flat-woven wool with a mat-weave pattern.',
+    summary: 'A fringed wool rug with a faded heritage pattern.',
     description:
-      'Inspired by the woven banig sleeping mat. Flat-woven wool that is soft underfoot and easy to live with.',
+      'Named after the woven banig mat. A soft, low-pile rug with a muted pattern that hides everyday life.',
     dimensions: '200 × 300 cm · 1 cm pile',
-    materials: '100% wool, hand flat-woven. Spot clean or professional wash.',
+    materials: 'Wool and viscose blend. Spot clean or professional wash.',
     variants: [
-      { id: 'natural', name: 'Natural', main: '#e2d5bf', wood: '#c9b89d', accent: '#b9714f' },
-      { id: 'moss', name: 'Moss', main: '#7c8466', wood: '#6a7256', accent: '#d9cbb4' },
+      { id: 'ivory', name: 'Ivory', swatch: '#e6dfcf' },
+      { id: 'sand', name: 'Sand', swatch: '#cdb995' },
     ],
   },
   {
@@ -199,33 +172,29 @@ export const products: Product[] = [
     category: 'bedroom',
     material: 'oak',
     price: 7200,
-    shape: 'side-table',
-    bg: '#ece5da',
     featured: true,
-    summary: 'A round pedestal for the bedside.',
+    summary: 'An open bedside table with room for books.',
     description: 'Gabi, night, keeps a book, a glass of water and a lamp within reach. That is all a bedside needs.',
-    dimensions: 'Ø 45 × H 52 cm',
-    materials: 'Solid oak or walnut, turned pedestal, oil finish.',
+    dimensions: 'W 45 × D 35 × H 55 cm',
+    materials: 'Solid oak with a natural oil finish. Each grain pattern is unique.',
     variants: [
-      { id: 'oak', name: 'Oak', main: OAK, wood: '#a87f55', accent: '#a87f55' },
-      { id: 'walnut', name: 'Walnut', main: WALNUT, wood: '#553a27', accent: '#553a27' },
+      { id: 'oak', name: 'Oak', swatch: '#b98c5e' },
+      { id: 'walnut', name: 'Walnut', swatch: '#6b4a33' },
     ],
   },
   {
-    slug: 'duyan-bench',
-    name: 'Duyan Bench',
-    category: 'living',
+    slug: 'upo-stool',
+    name: 'Upo Counter Stool',
+    category: 'dining',
     material: 'oak',
-    price: 15800,
-    shape: 'bench',
-    bg: '#e9e2d6',
-    summary: 'A long bench with a soft seat pad.',
-    description: 'For the hallway, the foot of the bed, or extra seats at dinner. Duyan does a bit of everything.',
-    dimensions: 'W 140 × D 38 × H 45 cm',
-    materials: 'Solid oak frame. Linen seat pad with foam core.',
+    price: 4800,
+    summary: 'A light counter stool with a whitewashed finish.',
+    description: 'Upo, sit. A simple, sturdy stool for the kitchen counter, light enough to carry with one hand.',
+    dimensions: 'W 36 × D 36 × H 65 cm',
+    materials: 'Solid oak, whitewashed lacquer.',
     variants: [
-      { id: 'oat', name: 'Oak / Oat', main: '#d9cbb4', wood: OAK, accent: '#b9a88c' },
-      { id: 'charcoal', name: 'Walnut / Charcoal', main: '#4a4743', wood: WALNUT, accent: '#36332f' },
+      { id: 'whitewash', name: 'Whitewash', swatch: '#dcd6cb' },
+      { id: 'natural', name: 'Natural', swatch: '#c49a6c' },
     ],
   },
   {
@@ -234,32 +203,29 @@ export const products: Product[] = [
     category: 'decor',
     material: 'ceramic',
     price: 2400,
-    shape: 'vase',
-    bg: '#eee7dc',
-    summary: 'A hand-thrown vase with a raw clay foot.',
+    focus: '50% 70%',
+    summary: 'A hand-thrown vase with a matte glaze.',
     description: 'Shaped like the traditional clay pot. Each one is thrown by hand, so no two are exactly the same.',
-    dimensions: 'Ø 18 × H 30 cm',
-    materials: 'Stoneware, matte glaze, unglazed foot. Watertight.',
+    dimensions: 'Ø 24 × H 30 cm',
+    materials: 'Stoneware, matte glaze. Watertight.',
     variants: [
-      { id: 'terracotta', name: 'Terracotta', main: '#c06a45', wood: '#8a6a4a', accent: '#a5583a' },
-      { id: 'ash', name: 'Ash', main: '#a39d94', wood: '#8a6a4a', accent: '#8b857c' },
+      { id: 'ivory', name: 'Ivory', swatch: '#efe9dc' },
+      { id: 'terracotta', name: 'Terracotta', swatch: '#c06a45' },
     ],
   },
   {
     slug: 'kahon-shelf',
-    name: 'Kahon Shelf',
+    name: 'Kahon Book Table',
     category: 'living',
-    material: 'walnut',
-    price: 19500,
-    shape: 'shelf',
-    bg: '#e8e1d5',
-    summary: 'An open shelf in solid wood.',
-    description: 'Kahon, box, is a simple open grid for books, plants and the things you actually want to see.',
-    dimensions: 'W 100 × D 35 × H 120 cm',
-    materials: 'Solid walnut or oak, joined with dowels. Oil finish.',
+    material: 'oak',
+    price: 9500,
+    summary: 'A side table that slides over the sofa and holds your books.',
+    description: 'Kahon, box. Slide the top over the sofa arm for your coffee, and keep the week\'s reading underneath.',
+    dimensions: 'W 50 × D 35 × H 60 cm',
+    materials: 'Solid oak, joined with dowels. Oil finish.',
     variants: [
-      { id: 'walnut', name: 'Walnut', main: WALNUT, wood: WALNUT, accent: '#c06a45' },
-      { id: 'oak', name: 'Oak', main: OAK, wood: OAK, accent: '#7c8466' },
+      { id: 'oak', name: 'Oak', swatch: '#b98c5e' },
+      { id: 'walnut', name: 'Walnut', swatch: '#6b4a33' },
     ],
   },
   {
@@ -268,16 +234,15 @@ export const products: Product[] = [
     category: 'bedroom',
     material: 'linen',
     price: 54000,
-    shape: 'bed',
-    bg: '#ebe4d9',
     badge: 'New',
-    summary: 'An upholstered frame with a low headboard.',
+    focus: '30% 50%',
+    summary: 'A low upholstered frame with a soft headboard.',
     description: 'Higa, to lie down. A low, upholstered frame that makes the bedroom feel calm and grounded.',
     dimensions: 'Queen: W 170 × L 215 × H 95 cm · Fits 152 × 203 cm mattress',
-    materials: 'Hardwood frame, solid wood slats, walnut feet. Washed linen upholstery.',
+    materials: 'Hardwood frame, solid wood slats, oak feet. Washed linen upholstery.',
     variants: [
-      { id: 'sand', name: 'Sand', main: '#e0d2bc', wood: WALNUT, accent: '#c9b89d' },
-      { id: 'charcoal', name: 'Charcoal', main: '#4a4743', wood: WALNUT, accent: '#36332f' },
+      { id: 'sand', name: 'Sand', swatch: '#d9c9ad' },
+      { id: 'charcoal', name: 'Charcoal', swatch: '#4a4743' },
     ],
   },
 ];
@@ -288,6 +253,3 @@ const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP'
 export const formatPrice = (n: number) => peso.format(n);
 
 export const FREE_SHIPPING_AT = 20000;
-
-/** Inline CSS vars that colour a ProductArt for a variant. */
-export const variantStyle = (v: Variant) => `--c-main: ${v.main}; --c-wood: ${v.wood}; --c-accent: ${v.accent};`;

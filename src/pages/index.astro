@@ -1,18 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import ProductArt from '../components/ProductArt.astro';
+import { Image } from 'astro:assets';
 import ProductCard from '../components/ProductCard.astro';
 import ShopTheLook from '../components/ShopTheLook.astro';
-import { categories, formatPrice, getProduct, products, variantStyle } from '../data/products';
+import { categories, products } from '../data/products';
+import { roomImage } from '../data/images';
 
-const hero = getProduct('alon-lounge-chair')!;
-const heroVariant = hero.variants[1];
 const bestsellers = products.filter((p) => p.featured).slice(0, 4);
 const rooms = [
-  { id: 'living', product: getProduct('bahay-sofa')! },
-  { id: 'dining', product: getProduct('hapag-dining-table')! },
-  { id: 'bedroom', product: getProduct('higa-bed-frame')! },
-  { id: 'lighting', product: getProduct('ulap-pendant')! },
+  { id: 'living', image: 'living-2', alt: 'Living room with a leather sofa, pink armchairs and plants' },
+  { id: 'dining', image: 'dining', alt: 'Dining room with green velvet chairs around a wooden table' },
+  { id: 'bedroom', image: 'bedroom', alt: 'Dark, calm bedroom with a low bed and bedside lamps' },
+  { id: 'lighting', image: 'lighting', alt: 'Pendant lights hanging over a long wooden dining table' },
 ].map((r) => ({ ...r, category: categories.find((c) => c.id === r.id)! }));
 const promises = ['Free delivery over ₱20,000', '30-day home trial', '10-year frame warranty', 'Made by local workshops'];
 const materials = [
@@ -44,14 +43,20 @@ const materials = [
             </div>
           </div>
 
-          <div class="hero_media" style={`${variantStyle(heroVariant)} background-color: ${hero.bg}; --reveal-delay: 0.12s`} data-reveal>
-            <div class="hero_art">
-              <ProductArt shape={hero.shape} />
-            </div>
-            <a href={`/products/${hero.slug}`} class="hero_tag">
+          <div class="hero_media" style="--reveal-delay: 0.12s" data-reveal>
+            <Image
+              src={roomImage('hero')}
+              alt="Sunlit corner with a dark sofa, yellow cushions and a hanging plant"
+              widths={[600, 900, 1300]}
+              sizes="(max-width: 991px) 100vw, 50vw"
+              class="hero_img"
+              loading="eager"
+              fetchpriority="high"
+            />
+            <a href="/shop?category=living" class="hero_tag">
               <span>
-                <span class="hero_tag-name">{hero.name}</span>
-                <span class="text-size-small text-color-muted">{heroVariant.name} · {formatPrice(hero.price)}</span>
+                <span class="hero_tag-name">The living room edit</span>
+                <span class="text-size-small text-color-muted">Sofas, chairs &amp; rugs</span>
               </span>
               <span class="hero_tag-arrow" aria-hidden="true">→</span>
             </a>
@@ -81,8 +86,8 @@ const materials = [
           <div class="rooms_grid">
             {rooms.map((r, i) => (
               <a href={`/shop?category=${r.id}`} class="room_card" data-reveal style={`--reveal-delay: ${i * 0.08}s`}>
-                <div class="room_media" style={`${variantStyle(r.product.variants[0])} background-color: ${r.product.bg};`}>
-                  <ProductArt shape={r.product.shape} />
+                <div class="room_media">
+                  <Image src={roomImage(r.image)} alt={r.alt} widths={[400, 700]} sizes="(max-width: 991px) 50vw, 25vw" class="room_img" />
                 </div>
                 <div class="room_info">
                   <h3 class="heading-style-h3">{r.category.name}</h3>
@@ -189,18 +194,18 @@ const materials = [
   }
   .hero_media {
     position: relative;
-    aspect-ratio: 1 / 1.05;
-    display: grid;
-    place-items: center;
-    padding: 10%;
+    aspect-ratio: 4 / 5;
     border-radius: var(--radius);
+    overflow: hidden;
   }
-  .hero_art {
+  .hero_img {
     width: 100%;
-    animation: float 7s ease-in-out infinite;
+    height: 100%;
+    object-fit: cover;
+    animation: hero-zoom 1.8s var(--ease-out) both;
   }
-  @keyframes float {
-    50% { transform: translateY(-2.5%); }
+  @keyframes hero-zoom {
+    from { transform: scale(1.08); }
   }
   .hero_tag {
     position: absolute;
@@ -271,17 +276,17 @@ const materials = [
   }
   .room_media {
     aspect-ratio: 3 / 4;
-    display: grid;
-    place-items: center;
-    padding: 14%;
     border-radius: var(--radius);
     overflow: hidden;
   }
-  .room_media :global(.art) {
-    transition: transform 0.8s var(--ease-out);
+  .room_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1s var(--ease-out);
   }
-  .room_card:hover .room_media :global(.art) {
-    transform: scale(1.06);
+  .room_card:hover .room_img {
+    transform: scale(1.05);
   }
   .room_info {
     display: flex;

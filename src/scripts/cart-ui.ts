@@ -1,12 +1,11 @@
-import { formatPrice, variantStyle } from '../data/products';
+import { formatPrice } from '../data/products';
 import { remove, setQty, type ResolvedLine } from './cart';
 
-/** Builds a product thumbnail from the <template id="art-{slug}"> rendered in the layout. */
+/** Builds a product thumbnail from the <template id="thumb-{slug}"> rendered in the layout. */
 export function thumb(line: ResolvedLine) {
   const wrap = document.createElement('div');
   wrap.className = 'cart-line_thumb';
-  wrap.style.cssText = `${variantStyle(line.variantData)} background-color: ${line.product.bg};`;
-  const tpl = document.getElementById(`art-${line.slug}`) as HTMLTemplateElement | null;
+  const tpl = document.getElementById(`thumb-${line.slug}`) as HTMLTemplateElement | null;
   if (tpl) wrap.append(tpl.content.cloneNode(true));
   return wrap;
 }

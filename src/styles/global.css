@@ -404,8 +404,15 @@ button, input, select, textarea {
 
 .cart-line_thumb {
   aspect-ratio: 1;
-  padding: 0.35rem;
   border-radius: var(--radius-small);
+  overflow: hidden;
+  background-color: var(--color-surface);
+}
+
+.cart-line_thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .cart-line_info {
