@@ -1,0 +1,236 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { categories, materials, products } from '../data/products';
+---
+
+<Layout title="Shop" description="Furniture, lighting and objects for every room.">
+  <section class="section_shop">
+    <div class="padding-global">
+      <div class="container-large">
+        <div class="padding-section-small">
+          <div class="shop_head">
+            <h1 class="heading-style-h1" data-shop-title>Shop all</h1>
+            <p class="text-color-muted shop_blurb" data-shop-blurb>Furniture, lighting and objects for every room.</p>
+          </div>
+
+          <div class="shop_toolbar">
+            <div class="shop_chips" role="group" aria-label="Filter by room">
+              <button type="button" class="shop_chip" data-category="all" aria-pressed="true">All</button>
+              {categories.map((c) => (
+                <button type="button" class="shop_chip" data-category={c.id} aria-pressed="false">{c.name}</button>
+              ))}
+            </div>
+            <div class="shop_selects">
+              <label class="shop_select">
+                <span class="visually-hidden">Material</span>
+                <select class="form_input" data-material>
+                  <option value="all">All materials</option>
+                  {materials.map((m) => <option value={m.id}>{m.name}</option>)}
+                </select>
+              </label>
+              <label class="shop_select">
+                <span class="visually-hidden">Sort</span>
+                <select class="form_input" data-sort>
+                  <option value="featured">Featured</option>
+                  <option value="price-asc">Price: low to high</option>
+                  <option value="price-desc">Price: high to low</option>
+                  <option value="name">Name A–Z</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <p class="text-size-small text-color-muted shop_count" aria-live="polite" data-count>{products.length} products</p>
+
+          <div class="shop_grid" data-grid>
+            {products.map((p, i) => <ProductCard product={p} delay={(i % 4) * 0.06} />)}
+          </div>
+          <div class="shop_empty" data-empty hidden>
+            <p class="heading-style-h3">Nothing matches yet.</p>
+            <button type="button" class="button is-secondary" data-reset>Clear filters</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { categories } from '../data/products';
+
+  const grid = document.querySelector<HTMLElement>('[data-grid]')!;
+  const cards = Array.from(grid.querySelectorAll<HTMLElement>('.product-card'));
+  const original = [...cards];
+  const chips = document.querySelectorAll<HTMLButtonElement>('[data-category]');
+  const material = document.querySelector<HTMLSelectElement>('[data-material]')!;
+  const sort = document.querySelector<HTMLSelectElement>('[data-sort]')!;
+  const count = document.querySelector('[data-count]')!;
+  const empty = document.querySelector<HTMLElement>('[data-empty]')!;
+  const title = document.querySelector('[data-shop-title]')!;
+  const blurb = document.querySelector('[data-shop-blurb]')!;
+
+  // Filters live in the URL so room links (/shop?category=living) and the back button work
+  const params = new URLSearchParams(location.search);
+  let category = params.get('category') ?? 'all';
+  if (category !== 'all' && !categories.some((c) => c.id === category)) category = 'all';
+  material.value = params.get('material') ?? 'all';
+  sort.value = params.get('sort') ?? 'featured';
+  if (!material.value) material.value = 'all';
+  if (!sort.value) sort.value = 'featured';
+
+  function apply() {
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.category === category)));
+    const cat = categories.find((c) => c.id === category);
+    title.textContent = cat ? cat.name : 'Shop all';
+    blurb.textContent = cat ? cat.blurb : 'Furniture, lighting and objects for every room.';
+
+    const sorted = [...original].sort((a, b) => {
+      if (sort.value === 'price-asc') return Number(a.dataset.price) - Number(b.dataset.price);
+      if (sort.value === 'price-desc') return Number(b.dataset.price) - Number(a.dataset.price);
+      if (sort.value === 'name') return a.dataset.name!.localeCompare(b.dataset.name!);
+      return 0;
+    });
+    let shown = 0;
+    sorted.forEach((card) => {
+      const visible =
+        (category === 'all' || card.dataset.category === category) &&
+        (material.value === 'all' || card.dataset.material === material.value);
+      card.hidden = !visible;
+      card.classList.add('is-visible');
+      if (visible) shown++;
+      grid.append(card);
+    });
+    count.textContent = `${shown} ${shown === 1 ? 'product' : 'products'}`;
+    empty.hidden = shown > 0;
+
+    const next = new URLSearchParams();
+    if (category !== 'all') next.set('category', category);
+    if (material.value !== 'all') next.set('material', material.value);
+    if (sort.value !== 'featured') next.set('sort', sort.value);
+    const qs = next.toString();
+    history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+  }
+
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      category = chip.dataset.category!;
+      apply();
+    })
+  );
+  material.addEventListener('change', apply);
+  sort.addEventListener('change', apply);
+  document.querySelector('[data-reset]')?.addEventListener('click', () => {
+    category = 'all';
+    material.value = 'all';
+    sort.value = 'featured';
+    apply();
+  });
+  apply();
+</script>
+
+<style>
+  .shop_head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem 2rem;
+    padding: 2rem 0 2.5rem;
+  }
+  .shop_blurb {
+    max-width: 22rem;
+  }
+  .shop_toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .shop_chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .shop_chip {
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    background: none;
+    cursor: pointer;
+    font-size: 0.9375rem;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .shop_chip:hover {
+    border-color: var(--color-ink);
+  }
+  .shop_chip[aria-pressed='true'] {
+    border-color: var(--color-ink);
+    background-color: var(--color-ink);
+    color: var(--color-bg);
+  }
+  .shop_selects {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .shop_select .form_input {
+    min-height: 2.6rem;
+    padding: 0.4rem 2.25rem 0.4rem 1rem;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .shop_count {
+    padding: 1.5rem 0;
+  }
+  .shop_grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3rem 1.5rem;
+    padding-bottom: 4rem;
+  }
+  .shop_grid :global(.product-card[hidden]) {
+    display: none;
+  }
+  .shop_empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    padding: 2rem 0 6rem;
+  }
+  .shop_empty[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 991px) {
+    .shop_grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 767px) {
+    .shop_chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin: 0 calc(var(--padding-global) * -1);
+      padding: 0 var(--padding-global);
+      scrollbar-width: none;
+    }
+    .shop_chip {
+      flex-shrink: 0;
+    }
+    .shop_selects {
+      width: 100%;
+    }
+    .shop_select {
+      flex: 1;
+    }
+  }
+  @media (max-width: 479px) {
+    .shop_grid {
+      gap: 2rem 1rem;
+    }
+  }
+</style>

@@ -1,0 +1,331 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { FREE_SHIPPING_AT, formatPrice } from '../data/products';
+
+const deliveryOptions = [
+  { id: 'standard', name: 'Standard delivery', note: `5–10 days · free over ${formatPrice(FREE_SHIPPING_AT)}`, fee: 800 },
+  { id: 'white-glove', name: 'White-glove delivery', note: 'Placed in your room, packaging taken away', fee: 2500 },
+];
+const paymentOptions = [
+  { id: 'cod', name: 'Cash on delivery' },
+  { id: 'bank', name: 'Bank transfer' },
+];
+---
+
+<Layout title="Checkout">
+  <section class="section_checkout">
+    <div class="padding-global">
+      <div class="container-large">
+        <div class="padding-section-small">
+          <h1 class="heading-style-h2 checkout_title">Checkout</h1>
+          <p class="checkout_demo text-size-small">
+            Demo checkout: no payment is taken and nothing is shipped. It only shows the flow.
+          </p>
+
+          <div class="checkout_empty" data-checkout-empty hidden>
+            <p class="heading-style-h3">Your cart is empty.</p>
+            <a href="/shop" class="button">Shop all</a>
+          </div>
+
+          <div class="checkout_done" data-checkout-done hidden tabindex="-1">
+            <p class="text-style-tagline text-color-muted">Order <span data-order-number></span></p>
+            <p class="heading-style-h2">Salamat, <span data-order-name></span>.</p>
+            <p class="text-color-muted">
+              This was a demo, so nothing was charged. In a real store you'd get a confirmation email next.
+            </p>
+            <a href="/shop" class="button">Keep browsing</a>
+          </div>
+
+          <div class="checkout_component" data-checkout hidden>
+            <form class="checkout_form" data-checkout-form novalidate>
+              <fieldset class="checkout_group">
+                <legend class="heading-style-h4">Contact</legend>
+                <div class="form_field">
+                  <label class="form_label" for="co-email">Email</label>
+                  <input class="form_input" id="co-email" name="email" type="email" autocomplete="email" required />
+                </div>
+                <div class="form_field">
+                  <label class="form_label" for="co-phone">Mobile number</label>
+                  <input class="form_input" id="co-phone" name="phone" type="tel" autocomplete="tel" placeholder="09XX XXX XXXX" required />
+                </div>
+              </fieldset>
+
+              <fieldset class="checkout_group">
+                <legend class="heading-style-h4">Delivery address</legend>
+                <div class="checkout_row">
+                  <div class="form_field">
+                    <label class="form_label" for="co-first">First name</label>
+                    <input class="form_input" id="co-first" name="first" autocomplete="given-name" required />
+                  </div>
+                  <div class="form_field">
+                    <label class="form_label" for="co-last">Last name</label>
+                    <input class="form_input" id="co-last" name="last" autocomplete="family-name" required />
+                  </div>
+                </div>
+                <div class="form_field">
+                  <label class="form_label" for="co-address">Street address</label>
+                  <input class="form_input" id="co-address" name="address" autocomplete="street-address" required />
+                </div>
+                <div class="checkout_row">
+                  <div class="form_field">
+                    <label class="form_label" for="co-city">City</label>
+                    <input class="form_input" id="co-city" name="city" autocomplete="address-level2" required />
+                  </div>
+                  <div class="form_field">
+                    <label class="form_label" for="co-zip">ZIP code</label>
+                    <input class="form_input" id="co-zip" name="zip" autocomplete="postal-code" inputmode="numeric" required />
+                  </div>
+                </div>
+              </fieldset>
+
+              <fieldset class="checkout_group">
+                <legend class="heading-style-h4">Delivery</legend>
+                {deliveryOptions.map((d, i) => (
+                  <label class="checkout_option">
+                    <input type="radio" name="delivery" value={d.id} data-fee={d.fee} checked={i === 0} />
+                    <span class="checkout_option-text">
+                      <span>{d.name}</span>
+                      <span class="text-size-small text-color-muted">{d.note}</span>
+                    </span>
+                    <span class="checkout_option-price" data-fee-label={d.id}>{formatPrice(d.fee)}</span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <fieldset class="checkout_group">
+                <legend class="heading-style-h4">Payment</legend>
+                {paymentOptions.map((p, i) => (
+                  <label class="checkout_option">
+                    <input type="radio" name="payment" value={p.id} checked={i === 0} />
+                    <span class="checkout_option-text"><span>{p.name}</span></span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <p class="checkout_error text-size-small" data-checkout-error role="alert" hidden>Please fill in the highlighted fields.</p>
+              <button class="button is-full checkout_submit" type="submit">
+                Place order · <span data-total-button></span>
+              </button>
+            </form>
+
+            <aside class="checkout_summary" aria-label="Order summary">
+              <h2 class="heading-style-h4">Order summary</h2>
+              <ul class="checkout_lines" data-checkout-lines></ul>
+              <dl class="checkout_totals">
+                <div><dt>Subtotal</dt><dd data-subtotal></dd></div>
+                <div><dt>Delivery</dt><dd data-delivery></dd></div>
+                <div class="is-total"><dt>Total</dt><dd data-total></dd></div>
+              </dl>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { FREE_SHIPPING_AT, formatPrice } from '../data/products';
+  import { clear, getLines, getTotals } from '../scripts/cart';
+  import { renderLines } from '../scripts/cart-ui';
+
+  const wrap = document.querySelector<HTMLElement>('[data-checkout]')!;
+  const emptyState = document.querySelector<HTMLElement>('[data-checkout-empty]')!;
+  const doneState = document.querySelector<HTMLElement>('[data-checkout-done]')!;
+  const form = document.querySelector<HTMLFormElement>('[data-checkout-form]')!;
+  const error = document.querySelector<HTMLElement>('[data-checkout-error]')!;
+  let placed = false;
+
+  function deliveryFee(subtotal: number) {
+    const picked = form.querySelector<HTMLInputElement>('input[name="delivery"]:checked')!;
+    const base = Number(picked.dataset.fee);
+    return picked.value === 'standard' && subtotal >= FREE_SHIPPING_AT ? 0 : base;
+  }
+
+  function render() {
+    if (placed) return;
+    const lines = getLines();
+    const { subtotal } = getTotals();
+    emptyState.hidden = lines.length > 0;
+    wrap.hidden = lines.length === 0;
+    if (!lines.length) return;
+
+    renderLines(document.querySelector('[data-checkout-lines]')!, lines, false);
+    const fee = deliveryFee(subtotal);
+    const standardLabel = form.querySelector('[data-fee-label="standard"]');
+    if (standardLabel) standardLabel.textContent = subtotal >= FREE_SHIPPING_AT ? 'Free' : formatPrice(Number(form.querySelector<HTMLInputElement>('input[value="standard"]')!.dataset.fee));
+    document.querySelector('[data-subtotal]')!.textContent = formatPrice(subtotal);
+    document.querySelector('[data-delivery]')!.textContent = fee ? formatPrice(fee) : 'Free';
+    document.querySelector('[data-total]')!.textContent = formatPrice(subtotal + fee);
+    document.querySelector('[data-total-button]')!.textContent = formatPrice(subtotal + fee);
+  }
+
+  form.addEventListener('change', render);
+  window.addEventListener('cart:change', render);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const invalid = Array.from(form.querySelectorAll<HTMLInputElement>('input[required]')).filter((i) => !i.checkValidity());
+    form.querySelectorAll('.form_input').forEach((i) => i.classList.toggle('is-invalid', invalid.includes(i as HTMLInputElement)));
+    error.hidden = invalid.length === 0;
+    if (invalid.length) {
+      invalid[0].focus();
+      return;
+    }
+    placed = true;
+    const first = (new FormData(form).get('first') as string).trim();
+    document.querySelector('[data-order-name]')!.textContent = first;
+    document.querySelector('[data-order-number]')!.textContent = `#SALA-${Math.floor(10000 + Math.random() * 90000)}`;
+    wrap.hidden = true;
+    doneState.hidden = false;
+    doneState.focus();
+    clear();
+    window.scrollTo({ top: 0 });
+  });
+
+  render();
+</script>
+
+<style>
+  .checkout_title {
+    padding-top: 2rem;
+  }
+  .checkout_demo {
+    display: inline-block;
+    margin: 1rem 0 2.5rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-small);
+    background-color: var(--color-surface);
+  }
+  .checkout_empty,
+  .checkout_done {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    max-width: 36rem;
+    padding-bottom: 6rem;
+  }
+  .checkout_done:focus {
+    outline: none;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .checkout_component {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    align-items: start;
+    gap: 4rem;
+    padding-bottom: 6rem;
+  }
+  .checkout_form {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+  .checkout_group {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .checkout_group legend {
+    margin-bottom: 1rem;
+  }
+  .checkout_row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .checkout_option {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-small);
+    background-color: var(--color-white);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .checkout_option:has(input:checked) {
+    border-color: var(--color-ink);
+  }
+  .checkout_option input {
+    accent-color: var(--color-ink);
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .checkout_option-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .checkout_option-price {
+    font-variant-numeric: tabular-nums;
+  }
+  .checkout_form :global(.form_input.is-invalid) {
+    border-color: var(--color-clay);
+    background-color: #fbf1ec;
+  }
+  .checkout_error {
+    color: var(--color-clay);
+  }
+  .checkout_submit {
+    min-height: 3.75rem;
+  }
+  .checkout_summary {
+    position: sticky;
+    top: calc(var(--nav-height) + 1.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.75rem;
+    border-radius: var(--radius);
+    background-color: var(--color-surface);
+  }
+  .checkout_lines {
+    max-height: 22rem;
+    overflow-y: auto;
+  }
+  .checkout_lines :global(.cart-line) {
+    grid-template-columns: 4rem 1fr auto;
+  }
+  .checkout_totals {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line);
+  }
+  .checkout_totals div {
+    display: flex;
+    justify-content: space-between;
+  }
+  .checkout_totals dd {
+    font-variant-numeric: tabular-nums;
+  }
+  .checkout_totals .is-total {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: 991px) {
+    .checkout_component {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+    .checkout_summary {
+      position: relative;
+      top: 0;
+      order: -1;
+    }
+  }
+  @media (max-width: 479px) {
+    .checkout_row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

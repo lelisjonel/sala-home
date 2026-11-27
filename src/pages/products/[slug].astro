@@ -1,0 +1,343 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Layout from '../../layouts/Layout.astro';
+import ProductArt from '../../components/ProductArt.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { categories, FREE_SHIPPING_AT, formatPrice, products, variantStyle, type Product } from '../../data/products';
+
+export const getStaticPaths = (() => products.map((product) => ({ params: { slug: product.slug }, props: { product } }))) satisfies GetStaticPaths;
+
+interface Props {
+  product: Product;
+}
+
+const { product: p } = Astro.props;
+const first = p.variants[0];
+const category = categories.find((c) => c.id === p.category)!;
+const related = [
+  ...products.filter((x) => x.category === p.category && x.slug !== p.slug),
+  ...products.filter((x) => x.category !== p.category),
+].slice(0, 4);
+const details = [
+  { title: 'Description', body: p.description },
+  { title: 'Dimensions', body: p.dimensions },
+  { title: 'Materials & care', body: p.materials },
+  {
+    title: 'Delivery & returns',
+    body: `Delivered and placed in your room in 5–10 days. Free over ${formatPrice(FREE_SHIPPING_AT)}. Not right? Return it within 30 days and we'll pick it up.`,
+  },
+];
+---
+
+<Layout title={p.name} description={p.summary}>
+  <section class="section_product">
+    <div class="padding-global">
+      <div class="container-large">
+        <nav class="product_crumbs text-size-small text-color-muted" aria-label="Breadcrumb">
+          <a href="/shop">Shop</a>
+          <span aria-hidden="true">/</span>
+          <a href={`/shop?category=${category.id}`}>{category.name}</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{p.name}</span>
+        </nav>
+
+        <div class="product_component">
+          <div class="product_media" style={`${variantStyle(first)} background-color: ${p.bg};`} data-product-media>
+            {p.badge && <span class="product_badge text-size-small">{p.badge}</span>}
+            <div class="product_art" style={`view-transition-name: art-${p.slug}`}>
+              <ProductArt shape={p.shape} />
+            </div>
+          </div>
+
+          <form class="product_info" data-product-form data-slug={p.slug}>
+            <div class="product_title">
+              <h1 class="heading-style-h2">{p.name}</h1>
+              <p class="heading-style-h4 product_price">{formatPrice(p.price)}</p>
+            </div>
+            <p class="text-color-muted">{p.summary}</p>
+
+            <fieldset class="product_field">
+              <legend class="form_label">
+                Colour: <span data-variant-name>{first.name}</span>
+              </legend>
+              <div class="product_swatches">
+                {p.variants.map((v, i) => (
+                  <label class="product_swatch" title={v.name}>
+                    <input
+                      type="radio"
+                      name="variant"
+                      value={v.id}
+                      checked={i === 0}
+                      data-name={v.name}
+                      data-style={variantStyle(v)}
+                      class="visually-hidden"
+                    />
+                    <span class="product_swatch-dot" style={`background-color: ${v.main}`}></span>
+                    <span class="visually-hidden">{v.name}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div class="product_field">
+              <span class="form_label" id="qty-label">Quantity</span>
+              <div class="qty" role="group" aria-labelledby="qty-label">
+                <button type="button" data-qty="-1" aria-label="Decrease quantity">−</button>
+                <output data-qty-value aria-live="polite">1</output>
+                <button type="button" data-qty="1" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
+
+            <button class="button is-full product_add" type="submit">
+              Add to cart · <span data-add-price>{formatPrice(p.price)}</span>
+            </button>
+
+            <ul class="product_perks text-size-small text-color-muted">
+              <li>Delivered in 5–10 days</li>
+              <li>30-day home trial</li>
+              <li>10-year frame warranty</li>
+            </ul>
+
+            <div class="product_details">
+              {details.map((d, i) => (
+                <details class="product_detail" open={i === 0}>
+                  <summary>
+                    {d.title}
+                    <span class="product_detail-icon" aria-hidden="true"></span>
+                  </summary>
+                  <p class="text-color-muted">{d.body}</p>
+                </details>
+              ))}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section_related">
+    <div class="padding-global">
+      <div class="container-large">
+        <div class="padding-section-large">
+          <h2 class="heading-style-h2" data-reveal>You might also like</h2>
+          <div class="spacer-large"></div>
+          <div class="related_grid">
+            {related.map((r, i) => <ProductCard product={r} delay={i * 0.08} />)}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { formatPrice, getProduct } from '../../data/products';
+  import { add } from '../../scripts/cart';
+  import { openCart } from '../../scripts/ui';
+
+  const form = document.querySelector<HTMLFormElement>('[data-product-form]')!;
+  const product = getProduct(form.dataset.slug!)!;
+  const media = document.querySelector<HTMLElement>('[data-product-media]')!;
+  const variantName = form.querySelector('[data-variant-name]')!;
+  const qtyOut = form.querySelector('[data-qty-value]')!;
+  const addPrice = form.querySelector('[data-add-price]')!;
+  let qty = 1;
+
+  // Picking a colour just swaps the CSS variables on the illustration (fills animate in CSS)
+  form.querySelectorAll<HTMLInputElement>('input[name="variant"]').forEach((input) =>
+    input.addEventListener('change', () => {
+      media.style.cssText = `${input.dataset.style} background-color: ${product.bg};`;
+      variantName.textContent = input.dataset.name!;
+    })
+  );
+
+  form.querySelectorAll<HTMLButtonElement>('[data-qty]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      qty = Math.min(10, Math.max(1, qty + Number(btn.dataset.qty)));
+      qtyOut.textContent = String(qty);
+      addPrice.textContent = formatPrice(product.price * qty);
+    })
+  );
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const variant = new FormData(form).get('variant') as string;
+    add(product.slug, variant, qty);
+    openCart();
+  });
+</script>
+
+<style>
+  .product_crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 1.5rem 0;
+  }
+  .product_crumbs a {
+    text-decoration: none;
+  }
+  .product_crumbs a:hover {
+    color: var(--color-ink);
+  }
+  .product_component {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    align-items: start;
+    gap: 4rem;
+  }
+  .product_media {
+    position: sticky;
+    top: calc(var(--nav-height) + 1.5rem);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    padding: 12%;
+    border-radius: var(--radius);
+    transition: background-color 0.5s;
+  }
+  .product_art {
+    width: 100%;
+  }
+  .product_badge {
+    position: absolute;
+    top: 1.25rem;
+    left: 1.25rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    background-color: var(--color-white);
+    font-weight: 600;
+  }
+  .product_info {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    padding-bottom: 2rem;
+  }
+  .product_title {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .product_price {
+    font-variant-numeric: tabular-nums;
+  }
+  .product_field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .product_field legend {
+    margin-bottom: 0.75rem;
+  }
+  .product_swatches {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .product_swatch {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .product_swatch:hover {
+    border-color: var(--color-line);
+  }
+  .product_swatch:has(input:checked) {
+    border-color: var(--color-ink);
+  }
+  .product_swatch:has(input:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .product_swatch-dot {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  }
+  .product_add {
+    min-height: 3.75rem;
+  }
+  .product_perks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+  .product_perks li::before {
+    content: '✓';
+    margin-right: 0.4rem;
+    color: var(--color-moss);
+  }
+  .product_details {
+    border-top: 1px solid var(--color-line);
+  }
+  .product_detail {
+    border-bottom: 1px solid var(--color-line);
+  }
+  .product_detail summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.1rem 0;
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+  }
+  .product_detail summary::-webkit-details-marker {
+    display: none;
+  }
+  .product_detail p {
+    padding-bottom: 1.25rem;
+  }
+  .product_detail-icon {
+    position: relative;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  .product_detail-icon::before,
+  .product_detail-icon::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    background-color: currentColor;
+    transition: transform 0.3s var(--ease-out);
+  }
+  .product_detail-icon::after {
+    transform: rotate(90deg);
+  }
+  .product_detail[open] .product_detail-icon::after {
+    transform: rotate(0deg);
+  }
+  .related_grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.5rem 1.5rem;
+  }
+
+  @media (max-width: 991px) {
+    .product_component {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    .product_media {
+      position: relative;
+      top: 0;
+    }
+    .related_grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 479px) {
+    .related_grid {
+      gap: 2rem 1rem;
+    }
+  }
+</style>

@@ -1,0 +1,383 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProductArt from '../components/ProductArt.astro';
+import ProductCard from '../components/ProductCard.astro';
+import ShopTheLook from '../components/ShopTheLook.astro';
+import { categories, formatPrice, getProduct, products, variantStyle } from '../data/products';
+
+const hero = getProduct('alon-lounge-chair')!;
+const heroVariant = hero.variants[1];
+const bestsellers = products.filter((p) => p.featured).slice(0, 4);
+const rooms = [
+  { id: 'living', product: getProduct('bahay-sofa')! },
+  { id: 'dining', product: getProduct('hapag-dining-table')! },
+  { id: 'bedroom', product: getProduct('higa-bed-frame')! },
+  { id: 'lighting', product: getProduct('ulap-pendant')! },
+].map((r) => ({ ...r, category: categories.find((c) => c.id === r.id)! }));
+const promises = ['Free delivery over ₱20,000', '30-day home trial', '10-year frame warranty', 'Made by local workshops'];
+const materials = [
+  { name: 'Oak & walnut', text: 'Solid wood from managed forests, finished with hard-wax oil you can touch up at home.', swatch: '#c49a6c' },
+  { name: 'Washed linen', text: 'Pre-washed so it is soft from day one, and it only gets better the more you use it.', swatch: '#e0d2bc' },
+  { name: 'Wool bouclé', text: 'A looped weave that hides wear, resists pilling and feels warm in an air-conditioned room.', swatch: '#b9714f' },
+];
+---
+
+<Layout>
+  <section class="section_hero">
+    <div class="padding-global">
+      <div class="container-large">
+        <div class="hero_component">
+          <div class="hero_content">
+            <p class="text-style-tagline text-color-muted" data-reveal>New season · Living room</p>
+            <div class="spacer-medium"></div>
+            <h1 class="heading-style-h1" data-reveal style="--reveal-delay: 0.08s">
+              Objects for <span class="text-style-italic">slow</span> living.
+            </h1>
+            <div class="spacer-medium"></div>
+            <p class="text-size-large text-color-muted hero_text" data-reveal style="--reveal-delay: 0.16s">
+              Solid wood, natural fabrics and honest shapes, made to be used every day and kept for years.
+            </p>
+            <div class="spacer-large"></div>
+            <div class="hero_buttons" data-reveal style="--reveal-delay: 0.24s">
+              <a href="/shop" class="button">Shop all</a>
+              <a href="/shop?category=living" class="button is-secondary">Explore living</a>
+            </div>
+          </div>
+
+          <div class="hero_media" style={`${variantStyle(heroVariant)} background-color: ${hero.bg}; --reveal-delay: 0.12s`} data-reveal>
+            <div class="hero_art">
+              <ProductArt shape={hero.shape} />
+            </div>
+            <a href={`/products/${hero.slug}`} class="hero_tag">
+              <span>
+                <span class="hero_tag-name">{hero.name}</span>
+                <span class="text-size-small text-color-muted">{heroVariant.name} · {formatPrice(hero.price)}</span>
+              </span>
+              <span class="hero_tag-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section_promises">
+    <div class="padding-global">
+      <ul class="container-large promises_list">
+        {promises.map((p) => <li class="text-size-small">{p}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section_rooms">
+    <div class="padding-global">
+      <div class="container-large">
+        <div class="padding-section-large">
+          <div class="section_head" data-reveal>
+            <h2 class="heading-style-h2">Shop by room</h2>
+            <a href="/shop" class="text-link">View all products</a>
+          </div>
+          <div class="spacer-large"></div>
+          <div class="rooms_grid">
+            {rooms.map((r, i) => (
+              <a href={`/shop?category=${r.id}`} class="room_card" data-reveal style={`--reveal-delay: ${i * 0.08}s`}>
+                <div class="room_media" style={`${variantStyle(r.product.variants[0])} background-color: ${r.product.bg};`}>
+                  <ProductArt shape={r.product.shape} />
+                </div>
+                <div class="room_info">
+                  <h3 class="heading-style-h3">{r.category.name}</h3>
+                  <p class="text-size-small text-color-muted">{r.category.blurb}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section_bestsellers background-color-surface">
+    <div class="padding-global">
+      <div class="container-large">
+        <div class="padding-section-large">
+          <div class="section_head" data-reveal>
+            <div>
+              <p class="text-style-tagline text-color-muted">Most loved</p>
+              <div class="spacer-small"></div>
+              <h2 class="heading-style-h2">Bestsellers</h2>
+            </div>
+            <a href="/shop" class="text-link">Shop all</a>
+          </div>
+          <div class="spacer-large"></div>
+          <div class="products_grid">
+            {bestsellers.map((p, i) => <ProductCard product={p} delay={i * 0.08} />)}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <ShopTheLook />
+
+  <section class="section_materials background-color-ink">
+    <div class="padding-global">
+      <div class="container-large">
+        <div class="padding-section-large materials_component">
+          <div data-reveal>
+            <p class="text-style-tagline materials_muted">Materials</p>
+            <div class="spacer-small"></div>
+            <h2 class="heading-style-h2">Made from things that <span class="text-style-italic">age well</span></h2>
+          </div>
+          <div class="materials_list">
+            {materials.map((m, i) => (
+              <div class="material_item" data-reveal style={`--reveal-delay: ${i * 0.1}s`}>
+                <span class="material_swatch" style={`background-color: ${m.swatch}`} aria-hidden="true"></span>
+                <h3 class="heading-style-h3">{m.name}</h3>
+                <p class="materials_muted">{m.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section_newsletter">
+    <div class="padding-global">
+      <div class="container-small">
+        <div class="padding-section-large newsletter_component" data-reveal>
+          <h2 class="heading-style-h2">Letters from the workshop</h2>
+          <p class="text-color-muted">New pieces, care guides and the occasional sale. One email a month.</p>
+          <form class="newsletter_form" data-newsletter>
+            <label class="visually-hidden" for="nl-email">Email</label>
+            <input class="form_input" id="nl-email" type="email" name="email" placeholder="you@email.com" required autocomplete="email" />
+            <button class="button" type="submit">Subscribe</button>
+          </form>
+          <p class="text-size-tiny text-color-muted">Demo form: nothing is sent.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  document.querySelector<HTMLFormElement>('[data-newsletter]')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    const done = document.createElement('p');
+    done.className = 'heading-style-h3';
+    done.textContent = 'Thank you. See you in your inbox.';
+    form.replaceWith(done);
+  });
+</script>
+
+<style>
+  .hero_component {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    align-items: center;
+    gap: 4rem;
+    padding: 4rem 0 5rem;
+  }
+  .hero_text {
+    max-width: 28rem;
+  }
+  .hero_buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .hero_media {
+    position: relative;
+    aspect-ratio: 1 / 1.05;
+    display: grid;
+    place-items: center;
+    padding: 10%;
+    border-radius: var(--radius);
+  }
+  .hero_art {
+    width: 100%;
+    animation: float 7s ease-in-out infinite;
+  }
+  @keyframes float {
+    50% { transform: translateY(-2.5%); }
+  }
+  .hero_tag {
+    position: absolute;
+    left: 1.5rem;
+    bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 0.85rem 0.85rem 0.85rem 1.25rem;
+    border-radius: 999px;
+    background-color: var(--color-white);
+    text-decoration: none;
+    box-shadow: 0 8px 28px rgb(29 27 24 / 0.1);
+    transition: transform 0.4s var(--ease-out);
+  }
+  .hero_tag:hover {
+    transform: translateY(-3px);
+  }
+  .hero_tag > span:first-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .hero_tag-name {
+    font-weight: 500;
+  }
+  .hero_tag-arrow {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background-color: var(--color-ink);
+    color: var(--color-bg);
+  }
+
+  .promises_list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .promises_list li::before {
+    content: '✦';
+    margin-right: 0.6rem;
+    color: var(--color-clay);
+  }
+
+  .section_head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+  }
+  .rooms_grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+  }
+  .room_card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    text-decoration: none;
+  }
+  .room_media {
+    aspect-ratio: 3 / 4;
+    display: grid;
+    place-items: center;
+    padding: 14%;
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .room_media :global(.art) {
+    transition: transform 0.8s var(--ease-out);
+  }
+  .room_card:hover .room_media :global(.art) {
+    transform: scale(1.06);
+  }
+  .room_info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .products_grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.5rem 1.5rem;
+  }
+
+  .materials_component {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 4rem;
+  }
+  .materials_muted {
+    color: rgb(245 241 234 / 0.62);
+  }
+  .materials_list {
+    display: flex;
+    flex-direction: column;
+  }
+  .material_item {
+    display: grid;
+    grid-template-columns: 3rem 1fr 1.3fr;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.75rem 0;
+    border-bottom: 1px solid rgb(245 241 234 / 0.15);
+  }
+  .material_item:first-child {
+    border-top: 1px solid rgb(245 241 234 / 0.15);
+  }
+  .material_swatch {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+  }
+
+  .newsletter_component {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    text-align: center;
+  }
+  .newsletter_form {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 28rem;
+  }
+  .newsletter_form .form_input {
+    border-radius: 999px;
+    padding-left: 1.25rem;
+  }
+
+  @media (max-width: 991px) {
+    .hero_component {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+      padding: 2.5rem 0 4rem;
+    }
+    .rooms_grid,
+    .products_grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .materials_component {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+  }
+  @media (max-width: 479px) {
+    .rooms_grid {
+      gap: 1rem;
+    }
+    .products_grid {
+      gap: 2rem 1rem;
+    }
+    .material_item {
+      grid-template-columns: 2.5rem 1fr;
+    }
+    .material_item p {
+      grid-column: 1 / -1;
+    }
+    .newsletter_form {
+      flex-direction: column;
+    }
+    .hero_tag {
+      left: 1rem;
+      right: 1rem;
+      bottom: 1rem;
+      justify-content: space-between;
+    }
+  }
+</style>

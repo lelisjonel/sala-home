@@ -1,0 +1,214 @@
+---
+import ProductArt from './ProductArt.astro';
+import { formatPrice, getProduct, variantStyle } from '../data/products';
+
+// Items placed in the room, in % of the scene (left / bottom / width), back to front
+const items = [
+  { slug: 'banig-rug', left: 16, bottom: 2, width: 68, spot: { x: 70, y: 88 } },
+  { slug: 'bahay-sofa', left: 24, bottom: 10, width: 44, spot: { x: 40, y: 58 } },
+  { slug: 'gabi-side-table', left: 7, bottom: 10, width: 17, spot: { x: 15, y: 64 } },
+  { slug: 'tala-floor-lamp', left: 66, bottom: 10, width: 20, spot: { x: 76, y: 30 } },
+  { slug: 'palayok-vase', left: 86, bottom: 10, width: 9, spot: { x: 90, y: 74 } },
+].map((item) => ({ ...item, product: getProduct(item.slug)! }));
+---
+
+<section class="section_look">
+  <div class="padding-global">
+    <div class="container-large">
+      <div class="padding-section-large">
+        <div class="look_head" data-reveal>
+          <div>
+            <p class="text-style-tagline text-color-muted">Shop the look</p>
+            <div class="spacer-small"></div>
+            <h2 class="heading-style-h2">The living room, <span class="text-style-italic">slowed down</span></h2>
+          </div>
+          <p class="text-color-muted look_intro">Tap a dot to see each piece. Everything in the room ships together.</p>
+        </div>
+        <div class="spacer-large"></div>
+
+        <div class="look_scene" data-reveal>
+          <div class="look_floor" aria-hidden="true"></div>
+          {items.map((item) => (
+            <div
+              class="look_item"
+              aria-hidden="true"
+              style={`left: ${item.left}%; bottom: ${item.bottom}%; width: ${item.width}%; ${variantStyle(item.product.variants[0])}`}
+            >
+              <ProductArt shape={item.product.shape} />
+            </div>
+          ))}
+
+          {items.map((item, i) => (
+            <div class="look_spot" style={`left: ${item.spot.x}%; top: ${item.spot.y}%`}>
+              <button
+                class="look_dot"
+                type="button"
+                aria-expanded="false"
+                aria-controls={`look-card-${i}`}
+                aria-label={`Show ${item.product.name}`}
+              ></button>
+              <div class:list={['look_card', { 'is-left': item.spot.x > 60 }]} id={`look-card-${i}`} hidden>
+                <p class="look_card-name">{item.product.name}</p>
+                <p class="text-size-small text-color-muted">{formatPrice(item.product.price)}</p>
+                <div class="look_card-actions">
+                  <a href={`/products/${item.slug}`} class="text-link text-size-small">View</a>
+                  <button
+                    class="look_card-add text-size-small"
+                    type="button"
+                    data-quick-add
+                    data-slug={item.slug}
+                    data-variant={item.product.variants[0].id}
+                  >
+                    Add to cart
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const dots = document.querySelectorAll<HTMLButtonElement>('.look_dot');
+  const closeAll = (except?: HTMLButtonElement) =>
+    dots.forEach((d) => {
+      if (d === except) return;
+      d.setAttribute('aria-expanded', 'false');
+      document.getElementById(d.getAttribute('aria-controls')!)!.hidden = true;
+    });
+  dots.forEach((dot) =>
+    dot.addEventListener('click', () => {
+      const open = dot.getAttribute('aria-expanded') !== 'true';
+      closeAll(dot);
+      dot.setAttribute('aria-expanded', String(open));
+      document.getElementById(dot.getAttribute('aria-controls')!)!.hidden = !open;
+    })
+  );
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest('.look_spot')) closeAll();
+  });
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && closeAll());
+</script>
+
+<style>
+  .look_head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1.5rem;
+  }
+  .look_intro {
+    max-width: 20rem;
+  }
+  .look_scene {
+    position: relative;
+    aspect-ratio: 16 / 8;
+    border-radius: var(--radius);
+    background-color: #e4dacb;
+  }
+  .look_floor {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 30%;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background-color: #d9ccb9;
+  }
+  .look_item {
+    position: absolute;
+  }
+  .look_spot {
+    position: absolute;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+  }
+  .look_dot {
+    position: relative;
+    display: block;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--color-white);
+    box-shadow: 0 4px 14px rgb(29 27 24 / 0.18);
+    cursor: pointer;
+  }
+  .look_dot::before {
+    content: '';
+    position: absolute;
+    inset: 0.55rem;
+    border-radius: 50%;
+    background-color: var(--color-ink);
+    transition: transform 0.3s var(--ease-out);
+  }
+  .look_dot::after {
+    content: '';
+    position: absolute;
+    inset: -0.35rem;
+    border: 1px solid var(--color-white);
+    border-radius: 50%;
+    animation: pulse 2.4s ease-out infinite;
+  }
+  .look_dot[aria-expanded='true']::before {
+    transform: scale(1.6);
+    background-color: var(--color-clay);
+  }
+  @keyframes pulse {
+    from { transform: scale(0.8); opacity: 1; }
+    to { transform: scale(1.6); opacity: 0; }
+  }
+  .look_card {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.75rem);
+    width: 13rem;
+    padding: 1rem;
+    border-radius: var(--radius-small);
+    background-color: var(--color-white);
+    box-shadow: 0 12px 32px rgb(29 27 24 / 0.14);
+    transform: translateY(-50%);
+    animation: card-in 0.35s var(--ease-out);
+  }
+  .look_card.is-left {
+    left: auto;
+    right: calc(100% + 0.75rem);
+  }
+  .look_card[hidden] {
+    display: none;
+  }
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(-40%); }
+  }
+  .look_card-name {
+    font-weight: 500;
+  }
+  .look_card-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.75rem;
+  }
+  .look_card-add {
+    padding: 0.4rem 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--color-ink);
+    color: var(--color-bg);
+    cursor: pointer;
+  }
+  .look_card-add:hover {
+    background-color: var(--color-clay);
+  }
+
+  @media (max-width: 767px) {
+    .look_scene {
+      aspect-ratio: 1;
+    }
+    .look_card {
+      width: 11rem;
+    }
+  }
+</style>
